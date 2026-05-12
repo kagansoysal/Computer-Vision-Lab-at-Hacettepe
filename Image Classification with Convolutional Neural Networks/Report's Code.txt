@@ -1,0 +1,424 @@
+
+\documentclass[fleqn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage[a4paper, total={7in, 10in}]{geometry}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{amssymb,mathtools}
+\usepackage{url}
+\usepackage{graphicx} 
+\usepackage{animate}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{subcaption}
+
+\date{}
+\begin{document}
+%\maketitle
+\section*{BBM 418 - Computer Vision Laboratory}
+\begin{tabularx}{\textwidth}{Xr}
+\hline 
+&  \\
+\end{tabularx}
+
+\begin{center}
+    \section*{Assignment 2 Report}
+    \textbf{Gazi Kağan Soysal}\\
+    \textbf{2210356050}
+\end{center}
+
+\section*{INTRODUCTION}
+
+\hspace{1cm}
+This report has been prepared to compare the performance of deep learning methods on the \textbf{Food-11} image classification dataset. Our goal is to examine different architectures including a classic \textbf{Convolutional Neural Network (CNN)} without residual connections, a \textbf{CNN with residual blocks}, and a \textbf{pre-trained MobileNet\_v2} model, using various \textbf{hyperparameter} and \textbf{regularization (dropout)} strategies to determine the architecture that provides the highest \textbf{accuracy} and \textbf{generalization}.
+
+The first part of the report details the \textbf{data preprocessing} and \textbf{augmentation} techniques, explaining the applied \textbf{cropping}, \textbf{rotation}, \textbf{resizing}, and \textbf{normalization} operations for training, validation, and test sets. Then, the structure of each model, including the sequence of layers, \textbf{batch normalization}, and the role of \textbf{residual connections}, will be described. The \textbf{training process}, the use of the \textbf{optimizer}, and the selection and evaluation of \textbf{learning rates} and \textbf{batch sizes} will be visualized.
+
+In the following section, the effects of different \textbf{dropout rates} (0.3 and 0.5) on the models will be compared, and the results obtained with the best hyperparameter combinations will be presented. Finally, \textbf{transfer learning} approaches will be discussed, explaining how only the classifier section or the last two feature blocks of MobileNet\_v2 are fine-tuned, and their performance on the test set will be evaluated through sample \textbf{confusion matrices}. These studies aim to shed light on model selection and the determination of the most appropriate strategies for practical applications.
+
+
+
+
+\section*{METHODS}
+
+\subsection*{Data Preprocessing and Augmentation}
+In this phase, we applied various \textbf{data preprocessing} and \textbf{augmentation} techniques to improve model robustness. Training images underwent \textbf{random cropping}, \textbf{random rotation}, \textbf{color jitter}, and \textbf{random resized cropping} to mitigate \textbf{overfitting}, while validation and test images were \textbf{resized} and \textbf{normalized} using the standard ImageNet mean and standard deviation. 
+
+All images are \textbf{resized} to a consistent \(128\times128\) resolution for two main reasons: first, to ensure a uniform input shape so that batches can be processed efficiently by the GPU; and second, to maintain spatial consistency across different samples, which helps the network learn features at the same scale. 
+
+We then apply \textbf{normalization}—subtracting the dataset mean and dividing by its standard deviation—to each channel. This standardization centers pixel values around zero and scales them to similar ranges, accelerating convergence of the optimizer and preventing certain features from dominating due to larger numeric ranges. 
+
+Thanks to these methods, the models were not dependent on the raw train dataset. They gained a more general prediction ability by seeing various transformations of the images. Thus, excessive \textbf{overfitting} was eliminated, and better performance was obtained on diverse styles of images in the test dataset.
+
+
+\subsection*{Model Architecture and Training Procedure}
+We evaluated two custom CNN architectures—one without residual connections and one with \textbf{residual blocks}—as well as two fine-tuning strategies of the pre-trained MobileNet\_v2 model. Each model’s structure, including \textbf{layer sequences}, \textbf{batch normalization}, and residual connections, was clearly defined.
+
+\textbf{Batch normalization} layers are inserted after convolutional operations to normalize the activations of each mini-batch. By centering and scaling feature maps, batch normalization reduces the \emph{internal covariate shift}, enables the use of higher learning rates, and acts as a regularizer that can improve both convergence speed and generalization.
+
+\textbf{Residual blocks} introduce \emph{skip connections} that add the block’s input directly to its output. This identity shortcut helps gradients flow more easily through deep networks, mitigating the \emph{vanishing gradient} problem and allowing us to train deeper architectures without degradation in performance.
+
+For the activation function, we used the \textbf{ReLU (Rectified Linear Unit)} function after each convolutional layer. ReLU was chosen because it introduces non-linearity into the model while maintaining computational efficiency. It accelerates training by preventing the vanishing gradient problem that occurs in deep networks and allows faster convergence compared to other traditional activation functions such as sigmoid or tanh.
+
+To prevent overfitting, we incorporated a \textbf{Dropout} layer between the two fully connected (FC) layers. Dropout randomly deactivates a fraction of neurons during training, forcing the network to learn redundant representations and making it more robust to unseen data. By breaking co-adaptations between neurons, dropout improves generalization performance. We specifically placed the dropout between the two FC layers because dense layers are particularly prone to overfitting due to their large number of parameters; applying dropout here effectively regularizes the most parameter-heavy part of the model.
+
+For training, we selected the \textbf{Adam} optimizer (\emph{Adaptive Moment Estimation}) because it adaptively updates learning rates for each parameter based on first and second moment estimates, leading to faster convergence and robustness against sparse gradients. We paired this with the \textbf{Cross-Entropy Loss} function, which is well-suited for multi-class classification tasks: it directly measures the dissimilarity between the predicted probability distribution and the true label distribution, providing smooth gradients that guide the network to maximize the correct class probability.
+
+We explored different \textbf{learning rates} and \textbf{batch sizes}, recording \textbf{training loss}, \textbf{validation loss}, and \textbf{validation accuracy} across epochs. These metrics were visualized to identify the hyperparameter configuration that yielded the best generalization performance.
+
+\section*{STRUCTURES OF MODELS}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{CNNWithoutRes.png}
+        \caption{CNN Without Residual Block}
+        \label{fig:cnn_without_res}
+    \end{minipage}
+    \hspace{0.05\textwidth}
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{CNNWithRes.png}
+        \caption{CNN With Residual Block}
+        \label{fig:cnn_with_res}
+    \end{minipage}
+\end{figure}
+
+
+
+\subsection*{Layer Parameter Explanations}
+Both architectures rely on standard 2D convolution, pooling, residual connections, and fully-connected layers implemented in PyTorch as \texttt{nn.Conv2d}, \texttt{nn.MaxPool2d}, and \texttt{nn.Linear}. Below we explain key parameters, how pooling is applied, and where residual blocks fit in.
+
+\begin{itemize}
+  \item \textbf{in\_channels / out\_channels:}  
+    For \texttt{nn.Conv2d}, \texttt{in\_channels} is the number of input feature maps (3 for RGB) and \texttt{out\_channels} is the number of filters learned (e.g.\ 16, 32, 64…). We increase channels in deeper layers so the network can capture more complex features.
+
+  \item \textbf{kernel\_size:}  
+    We use a $3\times3$ kernel for all convolutions. Stacking small kernels deepens the receptive field without exploding parameter count.
+
+  \item \textbf{stride:}  
+    Convolutions use \texttt{stride=1} to preserve spatial resolution. Down-sampling is done explicitly with pooling instead of large strides.
+
+  \item \textbf{padding:}  
+    Set to \texttt{padding=1} (“same” convolution) so height and width remain constant after each conv layer, preserving edge information.
+
+  \item \textbf{Pooling:}  
+    We insert \texttt{nn.MaxPool2d(kernel\_size=2, stride=2)} layers after certain convolution blocks to halve spatial dimensions (e.g.\ $128\!\times\!128\to64\!\times\!64\to32\!\times\!32$). This reduces computation, increases receptive field, and helps aggregate local features.
+
+  \item \textbf{Residual Block:}  
+    In the \emph{WithRes} variant, after a sequence of four conv–BN–ReLU layers, we apply a residual block.
+    This \emph{skip connection} adds the original input tensor \texttt{identity} to the block’s output, easing gradient flow and mitigating vanishing gradients in deeper networks.
+
+  \item \textbf{Fully-Connected (Linear) Layers:}  
+    After final pooling, feature maps of size 
+    \(\text{channels}\times(\tfrac{H}{2^p})\times(\tfrac{W}{2^p})\) 
+    are flattened. For two pooling steps ($p=2$) and 256 channels, that is \(256\times32\times32=262{,}144\). We project this to 256 dims via  
+    ```python
+    self.fc1 = nn.Linear(256*32*32, 256)
+    ```
+    apply dropout (\texttt{nn.Dropout}), then map to 11 classes with  
+    ```python
+    self.fc2 = nn.Linear(256, 11)
+    ```
+
+\end{itemize}
+
+
+\section*{TRAININGS OF MOBILE NET V2}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{mobilenet1.png}
+        \caption{Freeze of First Mobilenet}
+        \label{fig:cnn_without_res}
+    \end{minipage}
+    \hspace{0.05\textwidth}
+    \begin{minipage}{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{mobilenet2.png}
+        \caption{Freeze of Second Mobilenet}
+        \label{fig:cnn_with_res}
+    \end{minipage}
+\end{figure}
+
+\textbf{Fine-tuning} refers to the process of taking a pre-trained model (trained on a large dataset such as ImageNet) and adapting it to a new, often smaller, target dataset. Instead of training a deep network from scratch—which would require extensive data and computational resources—we reuse the learned features (such as edges, textures, and patterns) captured in the pre-trained model and focus only on adapting the higher-level representations to the new task.
+
+\vspace{0.3cm}
+
+Fine-tuning is beneficial because:
+\begin{itemize}
+    \item It significantly reduces training time and required data.
+    \item It leverages general low-level features (such as edges and corners) that are universal across visual tasks.
+    \item It prevents overfitting, especially when the new dataset is small.
+\end{itemize}
+
+\vspace{0.3cm}
+
+\textbf{Why do we freeze most layers and only train the final fully connected (FC) layers?}
+
+The initial layers of a convolutional network usually learn general features like edges, color gradients, and simple textures. These features are often applicable to many different datasets. However, the last layers are more task-specific; they classify based on high-level concepts which may differ between the original dataset and the target dataset.
+
+Therefore, we \textbf{freeze} the early layers to preserve the general visual features and \textbf{only update the parameters of the final layers} so that the network adapts to the classes in our new problem.
+
+\vspace{0.3cm}
+
+In PyTorch, this can be implemented as you can see in Figure 3.
+
+\vspace{0.3cm}
+
+In the second fine-tuning strategy, we unfreeze not only the FC layer but also the last convolutional blocks (e.g., ConvBNReLU layers), allowing the model to adapt slightly deeper feature representations to our specific dataset.  
+This is achieved by selectively setting \texttt{requires\_grad=True} for specific layers as you can see in Figure 4.
+
+This selective unfreezing provides a balance between preserving useful generic features and adapting deeper representations to the new task.
+
+
+
+\section*{RESULTS}
+
+\subsection*{CNN Without Residual Block}
+
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{NoResGraph.png} 
+    \caption{Train Loss, Validation Loss and Validation Accuracy values ​​for different learning rate and batch size across epochs}
+    \label{fig:im1}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|l|l|l|}
+\hline
+\textbf{Model} & \textbf{Train Loss} & \textbf{Val Loss} & \textbf{Val Acc} & \textbf{Test Acc} \\ \hline
+lr:0.001, bs: 32 & 0.11 & 2.16 & \%56.36 & - \\ \hline
+lr:0.0005, bs: 32 & 0.13 & 1.92 & \%61.45 & \%44.36 \\ \hline
+lr:0.0001, bs: 32 & 0.24 & 1.50 & \%56.00 & - \\ \hline
+lr:0.001, bs: 64 & 0.17 & 1.64 & \%58.91 & - \\ \hline
+lr:0.0005, bs: 64 & 0.07 & 1.56 & \%60.00 & - \\ \hline
+lr:0.0001, bs: 64 & 0.30 & 1.44 & \%56.00 & - \\ \hline
+lr: 0.005, bs: 32, drop: 0.3 & 0.43 & 1.82 & \%57.82 & \%49.09 \\ \hline
+lr: 0.005, bs: 32, drop: 0.5 & 0.72 & 1.18 & \%63.27 & \%51.63 \\ \hline
+\end{tabular}
+\caption{Results from experiments}
+\label{tab:tab1}
+\end{table}
+
+
+\begin{itemize}
+  \item When we look at the course of train loss values, it is seen that they decrease over time for all models and finally end up in the range of 0.10 - 0.40. This shows that the models learned the train dataset well and were not underfitted.
+
+    \item When looking at the validation loss values, it is seen that it decreases until the middle of the training and the generalization ability starts to gain. However, the fact that the lowest value is around 1.40 - 1.50 indicates that the generalization ability is not very high. In fact, the values ​​of some models increase a lot later. This shows that these models start to overfit.
+
+    \item When looking at the validation accuracy values, it is seen that all models reached the 50 percent level and predicted half of the data correctly. Some of them reached the 60 percent value.
+
+    \item The model that achieved the highest validation accuracy value in a certain epoch was the model with a learning rate of 0.005 and a batch size of 32. The achieved accuracy value was \textbf{61.45\%}. We will conduct experiments to test and observe the dropout effect using this model.
+
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{conf_nores.png} 
+    \caption{Confusion Matrix of the model without residual connectison and has 0.0005 learning rate and 32 batch size.}
+    \label{fig:im1}
+\end{figure}
+
+
+\begin{itemize}
+  \item When we test the model we chose on the test dataset, the accuracy is \textbf{44.36\%}. The reason for this difference with Validation may be the variety of images or the distribution of values.
+
+  \item When we look at the confusion matrix, some species were predicted very well, while others were predicted incorrectly with the same classes. This is also explained by the fact that the foods are among species that have similar appearances.
+
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{conf_nores_03.png} 
+    \caption{Confusion Matrix of the model without residual connectison and has \textbf{0.3 dropout} 0.0005 learning rate and 32 batch size.}
+    \label{fig:im1}
+\end{figure}
+
+
+\begin{itemize}
+  \item When a 0.3 dropout was added to the model, the test accuracy value increased to 49.09%.
+
+  \item Dropout reduces train dataset memorization and overfitting by closing random connections. Our model was also overfitted when it was first trained. We understood this when we observed that the validation loss increased later. While the validation loss value in the previous model was above 2, the last epoch was completed with a value of 1.64 in the current model.
+
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{conf_nores_05.png} 
+    \caption{Confusion Matrix of the model without residual connectison and has \textbf{0.5 dropout} 0.0005 learning rate and 32 batch size.}
+    \label{fig:im1}
+\end{figure}
+
+\begin{itemize}
+  \item Using a higher dropout value further reduced overfitting and increased the generalizability of the model.  The test value increased to 51.43\%
+
+  \item The fact that the validation loss was at 1.23 in the last epoch is another indication that our interpretation is correct.
+
+\end{itemize}
+
+
+
+\subsection*{CNN With Residual Block}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{WithResGraph.png} 
+    \caption{Train Loss, Validation Loss and Validation Accuracy values ​​for different learning rate and batch size across epochs}
+    \label{fig:im1}
+\end{figure}
+
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|l|l|l|}
+\hline
+\textbf{Model} & \textbf{Train Loss} & \textbf{Val Loss} & \textbf{Val Acc} & \textbf{Test Acc} \\ \hline
+lr:0.001, bs: 32 & 0.47 & 2.09 & \%48.73 & - \\ \hline
+lr:0.0005, bs: 32 & 0.33 & 2.06 & \%50.18 & - \\ \hline
+lr:0.0001, bs: 32 & 0.26 & 1.71 & \%50.91 & \%44.00 \\ \hline
+lr:0.001, bs: 64 & 0.22 & 2.42 & \%48.36 & - \\ \hline
+lr:0.0005, bs: 64 & 0.28 & 1.93 & \%50.91 & - \\ \hline
+lr:0.0001, bs: 64 & 0.42 & 1.72 & \%49.82 & - \\ \hline
+lr: 0.0001, bs: 32, drop: 0.3 & 0.77 & 1.48 & \%53.82 & \%45.09 \\ \hline
+lr: 0.0001, bs: 32, drop: 0.5 & 0.92 & 1.34 & \%56.00 & \%45.45 \\ \hline
+\end{tabular}
+\caption{Results from experiments}
+\label{tab:tab1}
+\end{table}
+
+
+\begin{itemize}
+  \item In the model with residual block, train loss values ​​​​decreased to the same levels. In addition, in the two different structured models, the models with the lowest learning rate have slightly more train loss. Due to the small learning rate, these models have learned slightly less than the other models in the 50 epoch train dataset.
+
+    \item When we look at the validation loss values, we see that the 2 models with small learning rates are sharply separated from the others. The reason for this is that the validation loss values ​​of the other 4 models increase more than the other structure. This may be due to the residual block passing the data as is even if the gradient is zero, forcing the model to change.
+
+    \item When we look at the validation accuracy values, we see a general decrease compared to the other structure. This is normal because 4 models overfit more. This time, instead of the model with a batch size of 32 and a learning rate of 0.0005, the model with a learning rate of 0.0001 seems to have reached the best value.
+
+    \item The model that achieved the highest validation accuracy value in a certain epoch was the model with a learning rate of 0.001 and a batch size of 32. The achieved accuracy value was \textbf{50.91\%}. We will conduct experiments to test and observe the dropout effect using this model.
+
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{conf_nores.png} 
+    \caption{Confusion Matrix of the model without residual connectison and has 0.0001 learning rate and 32 batch size.}
+    \label{fig:im1}
+\end{figure}
+
+
+\begin{itemize}
+  \item When we test the model we chose on the test dataset, the accuracy is \textbf{44.0\%}. The output is approximately the same as the other structure and is not much lower than the validation accuracy value.
+
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{conf_nores_03.png} 
+    \caption{Confusion Matrix of the model without residual connectison and has \textbf{0.3 dropout} 0.0001 learning rate and 32 batch size.}
+    \label{fig:im1}
+\end{figure}
+
+
+\begin{itemize}
+  \item When a 0.3 dropout was added to the model, the test accuracy value increased to 45.09%.
+
+  \item Dropout increased the test accuracy again, but this time by a smaller amount. Because the model we chose did not overfit much anyway. Therefore, a small increase is normal.
+
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{conf_nores_05.png} 
+    \caption{Confusion Matrix of the model without residual connectison and has \textbf{0.5 dropout} 0.0001 learning rate and 32 batch size.}
+    \label{fig:im1}
+\end{figure}
+
+\begin{itemize}
+  \item Using a higher dropout value further reduced overfitting and increased the generalizability of the model again.  The test value increased to 45.45\%
+
+  \item For the same reason stated in Dropout 0.3, the increase amount is low.
+
+  \item The fact that the validation loss was at 1.44 in the last epoch is another indication that our interpretation is correct.
+
+\end{itemize}
+
+
+
+\subsection*{MobileNet V2}
+
+
+
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|l|l|l|l|}
+\hline
+\textbf{Model} & \textbf{Train Loss} & \textbf{Val Loss} & \textbf{Val Acc} & \textbf{Test Acc} \\ \hline
+MobileNet\_1 (freezed: fc) & 1.14 & 0.91 & \%74.91 & \%67.63 \\ \hline
+MobileNet\_2 (freezed: fc, last 2 layers) & 1.01 & 0.81 & \%75.27 & \%69.45 \\ \hline
+\end{tabular}
+\caption{Results from experiments}
+\label{tab:tab1}
+\end{table}
+
+
+
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{mob1.png}
+        \caption{Confusion Matrix of MobileNet V1}
+        \label{fig:im1}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{mob2.png}
+        \caption{Confusion Matrix of MobileNet V2}
+        \label{fig:im2}
+    \end{minipage}
+\end{figure}
+
+
+
+\begin{itemize}
+
+    \item Adapting the pre-trained model to our own dataset gave clearly better results. Because these models are generally very good at extracting features from images. We tried to teach only the detailed features in our own dataset. Therefore, it gave better results.
+
+    \item While applying fine-tuning, we set the learning rate to a low level (0.0001). Because we need to make a fine adjustment without disrupting the general structure of the model. Therefore, we had to proceed in small steps.
+
+  \item When the values ​​in the table are examined, it is seen that the second trained model gives slightly better values.
+
+  \item The reason for this is that in the second model, we train more layers on our own dataset, so it fits our dataset a little better.
+
+  \item The fact that the loss values ​​are around 1 indicates that the model has a lot more to learn on our dataset. The reason why it has not learned so far may be the low number of epochs.
+
+  \item The real-predict pairs that are predicted incorrectly in both these models and our own designed models show the difficulties and similarities in the dataset. Even pre-trained models make mistakes in these pairs.
+
+\end{itemize}
+
+
+\section*{Findings and Improvement}
+
+\begin{itemize}
+    \item There are very large differences between some types of images in the dataset. Many of them are less similar to each other. This makes the problem harder to solve. If there were more similar images in-class in the dataset, the success rate of the models would increase. However, this is the case in real life and we need to design our models accordingly.
+    \item The number of epochs being 50 is low for training models. Although increasing the epoch decreases performance for models in the overfitting state, if we could increase the number of epochs as desired, we could determine the capacities of the models more freely and achieve better performance.
+    \item The best models were obtained at either medium or low learning rates. Large learning rates tend to converge quickly but miss local minimum points. Therefore, they are generally less successful. In structures that are caught in overfitting, small learning rates were more successful because they converged more slowly.
+    \item Although different batch sizes do not have a significant effect on the performance of the model, when the batch size is large, the training progresses more steadily, when the batch size is small, the training is faster but more prone to fluctuations. This situation was tolerated because the epoch number was not high, and generally 32 batch size gave higher validation accuracy.
+    \item Residual block is a good solution for the gradient vanishing problem. Since we did not have very deep layered structures, we could not observe this effect. On the contrary, it had a negative effect. It prevented the gradient from resetting, encouraging change and causing overfitting.
+\end{itemize}
+
+\newpage
+\end{document}
